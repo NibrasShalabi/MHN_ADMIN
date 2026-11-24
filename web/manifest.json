@@ -1,6 +1,6 @@
 {
-    "name": "mhn_admin",
-    "short_name": "mhn_admin",
+    "name": "MHN Shopping Admin",
+    "short_name": "MHN Admin",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
