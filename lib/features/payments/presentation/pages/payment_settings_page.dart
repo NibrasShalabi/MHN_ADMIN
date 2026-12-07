@@ -16,6 +16,7 @@ import '../../../../core/widgets/admin_text_input.dart';
 import '../../data/repository/payment_settings_repository.dart';
 import '../../domain/entities/payment_settings.dart';
 import '../../../../core/error/admin_error.dart';
+import '../../../exchange_rates/exchange_rates_card.dart';
 
 /// Wallet addresses and the Sham Cash number customers pay to, plus an
 /// on/off switch per method. Saving asks for confirmation — a wrong
@@ -158,6 +159,8 @@ class _PaymentSettingsPageState extends State<PaymentSettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const ExchangeRatesCard(),
+        const SizedBox(height: AdminConstants.spacingLg),
         Text(AdminStrings.paymentAddressesHint, style: AdminTextStyles.caption),
         const SizedBox(height: AdminConstants.spacingLg),
         for (final c in PaymentChannel.values) ...[

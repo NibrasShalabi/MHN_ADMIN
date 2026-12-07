@@ -621,4 +621,9 @@ class AdminStrings {
   static String importPublishConfirm(int n) => 'نشر $n منتج بالتطبيق؟';
   static String importDeleteTitle(int n) => 'حذف $n منتج مع صورهن؟';
   static String importDeleteHint(int n) => 'لا يمكن التراجع. اكتب $n للتأكيد.';
+
+  // ===== Exchange rates =====
+  static const String exchangeRates = 'أسعار الصرف';
+  static const String exchangeRatesHint = 'قيمة الدولار الواحد بكل عملة. بتطلع للزبون جاهزة بمحوّل العملة، وفيه يعدّلها لنفسو.';
+  static String lastUpdate(String at) => 'آخر تحديث: $at';
 }
