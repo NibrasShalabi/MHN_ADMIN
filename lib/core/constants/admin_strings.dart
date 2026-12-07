@@ -626,4 +626,15 @@ class AdminStrings {
   static const String exchangeRates = 'أسعار الصرف';
   static const String exchangeRatesHint = 'قيمة الدولار الواحد بكل عملة. بتطلع للزبون جاهزة بمحوّل العملة، وفيه يعدّلها لنفسو.';
   static String lastUpdate(String at) => 'آخر تحديث: $at';
+
+  // ===== Program intro page =====
+  static const String programIntroPage = 'صفحة التعريف';
+  static const String programIntroPageHint = 'بتطلع للزبونة قبل الفورم، ولازم توافق على الملاحظات لتكمّل. إذا كانت فاضية بتنعبّى بالنص الأساسي، واحفظ لتنشرها.';
+  static const String programAbout = 'من نحن';
+  static const String programHowItWorks = 'كيف نعمل';
+  static const String programNotes = 'ملاحظات هامة';
+  static const String programNotesHint = 'كل ملاحظة بسطر، والتطبيق بيرقّمها.';
+  static const String programHours = 'أيام وأوقات التواصل';
+  static const String programPrice = 'التكلفة';
+  static const String programSlogan = 'الشعار';
 }

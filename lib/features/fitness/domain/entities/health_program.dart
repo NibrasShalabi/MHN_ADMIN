@@ -10,6 +10,16 @@ class HealthProgram extends Equatable {
   final String coachWhatsappUrl;
   final List<String> suggestedProgramIds;
 
+  // ===== The intro page the customer reads before the form =====
+  final String about;
+  final String howItWorks;
+
+  /// One note per line, numbered by the app.
+  final List<String> notes;
+  final String hours;
+  final String price;
+  final String slogan;
+
   const HealthProgram({
     required this.id,
     required this.title,
@@ -17,7 +27,15 @@ class HealthProgram extends Equatable {
     this.fields = const [],
     this.coachWhatsappUrl = '',
     this.suggestedProgramIds = const [],
+    this.about = '',
+    this.howItWorks = '',
+    this.notes = const [],
+    this.hours = '',
+    this.price = '',
+    this.slogan = '',
   });
+
+  bool get hasIntroPage => about.isNotEmpty || howItWorks.isNotEmpty || notes.isNotEmpty;
 
   HealthProgram copyWith({
     String? title,
@@ -25,6 +43,12 @@ class HealthProgram extends Equatable {
     List<DynamicFormField>? fields,
     String? coachWhatsappUrl,
     List<String>? suggestedProgramIds,
+    String? about,
+    String? howItWorks,
+    List<String>? notes,
+    String? hours,
+    String? price,
+    String? slogan,
   }) {
     return HealthProgram(
       id: id,
@@ -33,9 +57,15 @@ class HealthProgram extends Equatable {
       fields: fields ?? this.fields,
       coachWhatsappUrl: coachWhatsappUrl ?? this.coachWhatsappUrl,
       suggestedProgramIds: suggestedProgramIds ?? this.suggestedProgramIds,
+      about: about ?? this.about,
+      howItWorks: howItWorks ?? this.howItWorks,
+      notes: notes ?? this.notes,
+      hours: hours ?? this.hours,
+      price: price ?? this.price,
+      slogan: slogan ?? this.slogan,
     );
   }
 
   @override
-  List<Object?> get props => [id, title, intro, fields, coachWhatsappUrl, suggestedProgramIds];
+  List<Object?> get props => [id, title, intro, fields, coachWhatsappUrl, suggestedProgramIds, about, howItWorks, notes, hours, price, slogan];
 }

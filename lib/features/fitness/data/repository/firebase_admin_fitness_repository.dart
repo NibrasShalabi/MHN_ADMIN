@@ -114,6 +114,12 @@ class FirebaseAdminFitnessRepository implements FitnessRepository {
       intro: d['intro'] as String? ?? '',
       coachWhatsappUrl: d['coachWhatsappUrl'] as String? ?? '',
       suggestedProgramIds: List<String>.from(d['suggestedPrograms'] as List? ?? []),
+      about: d['about'] as String? ?? '',
+      howItWorks: d['howItWorks'] as String? ?? '',
+      notes: List<String>.from(d['notes'] as List? ?? []),
+      hours: d['hours'] as String? ?? '',
+      price: d['price'] as String? ?? '',
+      slogan: d['slogan'] as String? ?? '',
       fields: (d['fields'] as List<dynamic>? ?? []).map(_fieldFromMap).toList(),
     );
   }
@@ -123,6 +129,12 @@ class FirebaseAdminFitnessRepository implements FitnessRepository {
         'intro': p.intro,
         'coachWhatsappUrl': p.coachWhatsappUrl,
         'suggestedPrograms': p.suggestedProgramIds,
+        'about': p.about,
+        'howItWorks': p.howItWorks,
+        'notes': p.notes,
+        'hours': p.hours,
+        'price': p.price,
+        'slogan': p.slogan,
         'fields': p.fields
             .map((f) => {
                   'id': f.id,
