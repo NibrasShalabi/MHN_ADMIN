@@ -34,6 +34,12 @@ class Product extends Equatable {
   final String? ingredients;
   final String? benefits;
   final String? usage;
+
+  /// Safety notes (pregnancy, children, storage…) — supplements and the like.
+  final String? warnings;
+
+  /// A size's own price when it differs from [price] (6 pieces vs 12).
+  final Map<String, double> sizePrices;
   /// The first is the main image.
   final List<MediaImage> images;
   final bool isNew;
@@ -62,6 +68,8 @@ class Product extends Equatable {
     this.ingredients,
     this.benefits,
     this.usage,
+    this.warnings,
+    this.sizePrices = const {},
     this.images = const [],
     this.isNew = false,
     this.isOrderable = true,
@@ -86,6 +94,8 @@ class Product extends Equatable {
     String? ingredients,
     String? benefits,
     String? usage,
+    String? warnings,
+    Map<String, double>? sizePrices,
     List<MediaImage>? images,
     bool? isNew,
     bool? isOrderable,
@@ -109,6 +119,8 @@ class Product extends Equatable {
       ingredients: ingredients ?? this.ingredients,
       benefits: benefits ?? this.benefits,
       usage: usage ?? this.usage,
+      warnings: warnings ?? this.warnings,
+      sizePrices: sizePrices ?? this.sizePrices,
       images: images ?? this.images,
       isNew: isNew ?? this.isNew,
       isOrderable: isOrderable ?? this.isOrderable,
@@ -136,6 +148,8 @@ class Product extends Equatable {
     ingredients,
     benefits,
     usage,
+    warnings,
+    sizePrices,
     images,
     isNew,
     isOrderable,

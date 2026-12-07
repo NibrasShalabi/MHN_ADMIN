@@ -35,13 +35,17 @@ class CategoriesCubit extends SafeCubit<CategoriesState> {
     return categories.length;
   }
 
-  Future<void> updateCategory(Category category) async {
-    await _repository.updateCategory(category);
-    await loadCategories();
-  }
+  Future<void> updateCategory(Category category) => _guard(() => _repository.updateCategory(category));
 
-  Future<void> deleteCategory(String id) async {
-    await _repository.deleteCategory(id);
-    await loadCategories();
+  Future<void> deleteCategory(String id) => _guard(() => _repository.deleteCategory(id));
+
+  /// A refused change (products still filed there) shows as a notice.
+  Future<void> _guard(Future<void> Function() change) async {
+    try {
+      await change();
+      await loadCategories();
+    } catch (e) {
+      emit(state.copyWith(notice: AdminError.message(e)));
+    }
   }
 }

@@ -66,6 +66,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
   late final TextEditingController _ingredientsController;
   late final TextEditingController _benefitsController;
   late final TextEditingController _usageController;
+  late final TextEditingController _warningsController;
+
+  /// One per offered size, made on first show — empty = the main price.
+  final Map<String, TextEditingController> _sizePriceControllers = {};
   late final TextEditingController _discountController;
   late final TextEditingController _sourceUrlController;
 
@@ -113,6 +117,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     _ingredientsController = TextEditingController(text: p?.ingredients ?? '');
     _benefitsController = TextEditingController(text: p?.benefits ?? '');
     _usageController = TextEditingController(text: p?.usage ?? '');
+    _warningsController = TextEditingController(text: p?.warnings ?? '');
     _discountController = TextEditingController(
       text: p?.discountPercentage == null ? '' : p!.discountPercentage!.toStringAsFixed(0),
     );
@@ -141,6 +146,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
     _ingredientsController.dispose();
     _benefitsController.dispose();
     _usageController.dispose();
+    _warningsController.dispose();
+    for (final c in _sizePriceControllers.values) {
+      c.dispose();
+    }
     _discountController.dispose();
     _sourceUrlController.dispose();
     super.dispose();
@@ -223,6 +232,13 @@ class _ProductFormPageState extends State<ProductFormPage> {
   /// 12 → "12", 9.5 → "9.5" — prices are dollars, cents must survive an edit.
   static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
 
+  TextEditingController _sizePrice(String size) => _sizePriceControllers.putIfAbsent(size, () {
+        final price = widget.product?.sizePrices[size];
+        return TextEditingController(text: price == null ? '' : _plain(price));
+      });
+
+  static String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+
   Future<void> _save() async {
     final price = double.tryParse(_priceController.text.trim()) ?? 0;
     final costPrice = double.tryParse(_costPriceController.text.trim());
@@ -252,6 +268,11 @@ class _ProductFormPageState extends State<ProductFormPage> {
       usage: _usageController.text.trim().isEmpty
           ? null
           : _usageController.text.trim(),
+      warnings: _text(_warningsController),
+      sizePrices: {
+        for (final size in _sizes)
+          if (double.tryParse(_sizePrice(size).text.trim()) case final p?) size: p,
+      },
       images: _images,
       isNew: _isNew,
       isOrderable: _isOrderable,
@@ -544,6 +565,38 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 ),
                 const SizedBox(height: AdminConstants.spacingLg),
 
+                if (_sizes.isNotEmpty && !_isGift) ...[
+                  AdminCard(
+                    title: AdminStrings.sizePrices,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(AdminStrings.sizePricesHint, style: AdminTextStyles.caption),
+                        const SizedBox(height: AdminConstants.spacingMd),
+                        Wrap(
+                          spacing: AdminConstants.spacingMd,
+                          runSpacing: AdminConstants.spacingSm,
+                          children: [
+                            for (final size in _sizes)
+                              SizedBox(
+                                width: 160,
+                                child: AdminField(
+                                  label: size,
+                                  child: AdminTextInput(
+                                    controller: _sizePrice(size),
+                                    keyboardType: TextInputType.number,
+                                    hint: _priceController.text,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AdminConstants.spacingLg),
+                ],
+
                 // ===== التفاصيل (مع ترقيم تلقائي) =====
                 AdminCard(
                   title: AdminStrings.details,
@@ -579,6 +632,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
                           maxLines: 5,
                           onChanged: (_) => _applyNumbering(_usageController),
                         ),
+                      ),
+                      AdminField(
+                        label: AdminStrings.productWarnings,
+                        child: AdminTextInput(controller: _warningsController, maxLines: 4),
                       ),
                     ],
                   ),

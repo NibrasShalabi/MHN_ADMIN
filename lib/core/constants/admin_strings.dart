@@ -583,4 +583,42 @@ class AdminStrings {
   static const String bannerStarts = 'من';
   static const String bannerEnds = 'لـ';
   static const String bannerAlways = 'دايماً';
+
+  // ===== Product details =====
+  static const String productWarnings = 'التحذيرات';
+  static const String sizePrices = 'سعر كل مقاس';
+  static const String sizePricesHint = 'اتركه فاضي إذا سعر المقاس نفس سعر المنتج.';
+
+  // ===== Categories in use =====
+  static String stillHasProducts(String? filterName, int count) => filterName == null
+      ? 'ما بينحذف القسم: فيه $count منتج. انقلهن لقسم تاني أول.'
+      : 'ما بينحذف الفلتر "$filterName": فيه $count منتج. انقلهن لفلتر تاني أول.';
+
+  // ===== Product import =====
+  static const String navImport = 'استيراد منتجات';
+  static const String importNew = 'استيراد جديد';
+  static const String importHistory = 'سجل الاستيراد';
+  static const String importPickZip = 'اختيار ملف ZIP';
+  static const String importNoJson = 'الملف ما فيه products.json';
+  static const String importDuplicate = 'أكتر من سطر بنفس المنتج وبدون خيارات';
+  static const String importNoImages = 'بدون صور';
+  static const String importSkip = 'تخطّي هالمنتج';
+  static const String importConfirmHint = 'رح ينحفظو كمسودة، وما بيطلعو بالتطبيق لحتى تنشرهن من السجل.';
+  static const String importAnother = 'استيراد ملف تاني';
+  static const String importPublished = 'منشور';
+  static const String importWaiting = 'مسودة';
+  static const String importPublish = 'نشر';
+  static const String importMove = 'نقل لقسم تاني';
+  static String importUnknownColor(String c) => 'لون مو موجود بلوحة الألوان: $c';
+  static String importColors(int n) => '$n لون';
+  static String importImages(int n) => '$n صورة';
+  static String importCount(int n) => '$n منتج';
+  static String importSummary(String file, int n, int flagged) => '$file: $n منتج، منهن $flagged بدهن مراجعة (بالأصفر).';
+  static String importRun(int n) => 'استيراد $n منتج';
+  static String importConfirm(int n, String where) => 'استيراد $n منتج إلى $where؟';
+  static String importProgress(int done, int total) => 'عم يرفع الصور ويحفظ… $done من $total';
+  static String importDone(int n) => 'انحفظ $n منتج كمسودة. راجعهن، وبعدين انشرهن من سجل الاستيراد.';
+  static String importPublishConfirm(int n) => 'نشر $n منتج بالتطبيق؟';
+  static String importDeleteTitle(int n) => 'حذف $n منتج مع صورهن؟';
+  static String importDeleteHint(int n) => 'لا يمكن التراجع. اكتب $n للتأكيد.';
 }

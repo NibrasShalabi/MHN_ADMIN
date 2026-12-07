@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../../core/constants/admin_strings.dart';
 import '../../../../core/data/admin_cache.dart';
 import '../../../../core/data/catalog_version.dart';
 import '../../../../core/media/image_encoder.dart';
@@ -48,6 +49,10 @@ class FirebaseAdminCategoriesRepository implements CategoriesRepository {
   Future<void> updateCategory(Category category) async {
     AdminCache.clear();
     final before = (await _categories.doc(category.id).get()).data() ?? const {};
+    final kept = {for (final f in category.filters) f.id};
+    for (final f in before['filters'] as List? ?? const []) {
+      if (!kept.contains(f['id'])) await _refuseIfUsed('filterId', '${f['id']}', '${f['name']}');
+    }
     final image = await _saveImage(category);
     await CatalogVersion.commit(
         _db, (b) => b.update(_categories.doc(category.id), {..._toMap(category), 'imageUrl': image}));
@@ -71,9 +76,20 @@ class FirebaseAdminCategoriesRepository implements CategoriesRepository {
   @override
   Future<void> deleteCategory(String id) async {
     AdminCache.clear();
+    await _refuseIfUsed('categoryId', id, null);
     final before = (await _categories.doc(id).get()).data()?['imageUrl'] as String?;
     await CatalogVersion.commit(_db, (b) => b.delete(_categories.doc(id)));
     await _media.removeUnused([before]);
+  }
+
+  /// A category or filter that still holds products (published or waiting
+  /// in an import) can't go — they'd vanish from the app. Move them first.
+  Future<void> _refuseIfUsed(String field, String id, String? filterName) async {
+    var count = 0;
+    for (final collection in const ['products', 'importDrafts']) {
+      count += (await _db.collection(collection).where(field, isEqualTo: id).count().get()).count ?? 0;
+    }
+    if (count > 0) throw Exception(AdminStrings.stillHasProducts(filterName, count));
   }
 
   // ===== Mappers =====

@@ -17,6 +17,7 @@ import '../../../home_banners/presentation/pages/promo_banners_page.dart';
 import '../../../review/presentation/pages/reviews_page.dart';
 import '../../../suppliers/presentation/pages/suppliers_page.dart';
 import '../../../products/presentation/pages/products_page.dart';
+import '../../../product_import/presentation/pages/product_import_page.dart';
 import '../../../suggestions/presentation/pages/suggestions_page.dart';
 import '../../../support/presentation/pages/support_page.dart';
 import '../../domain/entities/admin_section.dart';
@@ -88,6 +89,7 @@ class _SectionBody extends StatelessWidget {
       child: switch (section) {
         AdminSection.dashboard => DashboardPage(onNavigate: onNavigate),
         AdminSection.products => const ProductsPage(),
+        AdminSection.productImport => const ProductImportPage(),
         AdminSection.orders => const OrdersPage(),
         AdminSection.shipping => const ShippingPage(),
         AdminSection.payments => const PaymentSettingsPage(),

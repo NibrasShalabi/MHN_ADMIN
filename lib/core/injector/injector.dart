@@ -31,6 +31,7 @@ import '../../features/presets/data/repository/firebase_admin_presets_repository
 import '../../features/presets/data/repository/presets_repository.dart';
 import '../../features/products/data/repository/firebase_admin_products_repository.dart';
 import '../../features/products/data/repository/products_repository.dart';
+import '../../features/product_import/data/product_import_repository.dart';
 import '../../features/review/data/repository/firebase_reviews_repository.dart';
 import '../../features/review/data/repository/reviews_repository.dart';
 import '../../features/suggestions/data/repository/firebase_admin_suggestions_repository.dart';
@@ -67,6 +68,12 @@ void setupInjector() {
   getIt.registerLazySingleton<ProductsRepository>(
         () => FirebaseAdminProductsRepository(db, getIt<MediaService>()),
   );
+
+  getIt.registerLazySingleton(() => ProductImportRepository(
+        db,
+        getIt<MediaService>(),
+        getIt<ProductsRepository>() as FirebaseAdminProductsRepository,
+      ));
 
   // ===== Categories =====
   getIt.registerLazySingleton<CategoriesRepository>(

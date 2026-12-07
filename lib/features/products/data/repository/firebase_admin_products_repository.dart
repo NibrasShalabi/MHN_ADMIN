@@ -103,12 +103,12 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
     final images = await _media.save('products/${product.id}', product.images, ImageSpec.product);
     final batch = _db.batch()
       ..set(_db.collection('products').doc(product.id), {
-        ...await _toMap(product),
+        ...await toMap(product),
         // Bucket paths, not URLs — see MediaConfig.
         'imageUrls': images,
         'createdAt': FieldValue.serverTimestamp(),
       })
-      ..set(_db.collection(_private).doc(product.id), _privateToMap(private));
+      ..set(_db.collection(_private).doc(product.id), privateToMap(private));
     CatalogVersion.bump(_db, batch);
     await batch.commit();
   }
@@ -123,14 +123,14 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
     final images = await _media.save('products/${product.id}', product.images, ImageSpec.product);
     final batch = _db.batch()
       ..update(_db.collection('products').doc(product.id), {
-        ...await _toMap(product),
+        ...await toMap(product),
         'imageUrls': images,
         'costPrice': FieldValue.delete(),
         // Replaced by 'sizes'.
         'clothingSizes': FieldValue.delete(),
         'shoeSizes': FieldValue.delete(),
       })
-      ..set(_db.collection(_private).doc(product.id), _privateToMap(private), SetOptions(merge: true));
+      ..set(_db.collection(_private).doc(product.id), privateToMap(private), SetOptions(merge: true));
     CatalogVersion.bump(_db, batch);
     await batch.commit();
     await _media.removeUnused(before, images);
@@ -174,7 +174,7 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
         sourceUrl: d['sourceUrl'] as String?,
       );
 
-  Map<String, dynamic> _privateToMap(ProductPrivate p) => {
+  Map<String, dynamic> privateToMap(ProductPrivate p) => {
         'costPrice': p.costPrice,
         'sourceUrl': p.sourceUrl,
       };
@@ -226,6 +226,10 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
       ingredients: d['ingredients'] as String?,
       benefits: d['benefits'] as String?,
       usage: d['usage'] as String?,
+      warnings: d['warnings'] as String?,
+      sizePrices: {
+        for (final e in (d['sizePrices'] as Map? ?? const {}).entries) '${e.key}': (e.value as num).toDouble(),
+      },
       images: [for (final p in (d['imageUrls'] as List?) ?? const []) StoredImage(p as String)],
       isNew: d['isNew'] as bool? ?? false,
       isOrderable: d['isOrderable'] as bool? ?? true,
@@ -280,7 +284,7 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
 
   /// Read from the category on every save, so a product follows it:
   /// where it is listed, and whether male accounts see it.
-  Future<Map<String, dynamic>> _fromCategory(String? categoryId) async {
+  Future<Map<String, dynamic>> categoryFields(String? categoryId) async {
     final category = categoryId == null ? null : (await _db.collection('categories').doc(categoryId).get()).data();
     return {'section': _section(category), 'femaleOnly': category?['femaleOnly'] ?? false};
   }
@@ -317,7 +321,7 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
     }
   }
 
-  Future<Map<String, dynamic>> _toMap(Product product) async {
+  Future<Map<String, dynamic>> toMap(Product product) async {
     final colors = await _colorsToMap(product.colorIds);
     // In the set's own order (S before M, 1-2 before 3-4), not tap order.
     final sizes = [
@@ -337,6 +341,9 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
       'ingredients': product.ingredients,
       'benefits': product.benefits,
       'usage': product.usage,
+      'warnings': product.warnings,
+      // Only the sizes it still offers.
+      'sizePrices': {for (final s in sizes) if (product.sizePrices[s] case final p?) s: p},
       'isNew': product.isNew,
       'isOrderable': product.isOrderable,
       'dealOnly': product.dealOnly,
@@ -349,7 +356,7 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
       }).toList() ?? [],
       'discountPercentage': product.discountPercentage,
       'pricing': product.pricing.name,
-      ...await _fromCategory(product.category),
+      ...await categoryFields(product.category),
       'searchKeys': SearchKeys.of(product.name),
     };
   }

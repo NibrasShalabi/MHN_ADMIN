@@ -5,6 +5,7 @@ import '../../../../core/constants/admin_strings.dart';
 enum AdminSection {
   dashboard,
   products,
+  productImport,
   categories,
   orders,
   shipping,
@@ -27,6 +28,7 @@ extension AdminSectionInfo on AdminSection {
   String get label => switch (this) {
     AdminSection.dashboard => AdminStrings.navDashboard,
     AdminSection.products => AdminStrings.navProducts,
+    AdminSection.productImport => AdminStrings.navImport,
     AdminSection.categories => AdminStrings.navCategories,
     AdminSection.orders => AdminStrings.navOrders,
     AdminSection.shipping => AdminStrings.navShipping,
@@ -48,6 +50,7 @@ extension AdminSectionInfo on AdminSection {
   IconData get icon => switch (this) {
     AdminSection.dashboard => Icons.dashboard_outlined,
     AdminSection.products => Icons.inventory_2_outlined,
+    AdminSection.productImport => Icons.upload_file_outlined,
     AdminSection.categories => Icons.category_outlined,
     AdminSection.orders => Icons.receipt_long_outlined,
     AdminSection.shipping => Icons.local_shipping_outlined,

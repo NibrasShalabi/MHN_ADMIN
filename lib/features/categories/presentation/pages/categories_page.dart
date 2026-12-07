@@ -123,7 +123,9 @@ class _CategoriesView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AdminConstants.spacingLg),
-        BlocBuilder<CategoriesCubit, CategoriesState>(
+        BlocConsumer<CategoriesCubit, CategoriesState>(
+          listenWhen: (_, s) => s.notice != null,
+          listener: (context, s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.notice!))),
           builder: (context, state) {
             if (state.status == CategoriesStatus.loading ||
                 state.status == CategoriesStatus.initial) {
