@@ -45,8 +45,10 @@ class ProductImportRepository {
   }
 
   /// Saves the drafts one by one (pictures first). Ones already saved by an
-  /// earlier, interrupted run of the same file are skipped.
-  Future<void> stage(
+  /// earlier, interrupted run of the same file are skipped. One bad product
+  /// (a broken picture…) doesn't stop the rest: it comes back with its
+  /// error, and importing the same file again retries just those.
+  Future<List<(ImportDraft, Object)>> stage(
     ImportBatch batch,
     List<ImportDraft> drafts, {
     required bool orderable,
@@ -62,11 +64,19 @@ class ProductImportRepository {
     }, SetOptions(merge: true));
 
     final saved = {for (final d in (await _inBatch(_drafts, batch.id)).docs) d.id};
+    final failed = <(ImportDraft, Object)>[];
     for (final (i, draft) in drafts.indexed) {
       final id = 'I-${draft.key}';
-      if (!saved.contains(id)) await _stageOne(id, batch, draft, orderable);
+      if (!saved.contains(id)) {
+        try {
+          await _stageOne(id, batch, draft, orderable);
+        } catch (e) {
+          failed.add((draft, e));
+        }
+      }
       onProgress?.call(i + 1);
     }
+    return failed;
   }
 
   Future<void> _stageOne(String id, ImportBatch batch, ImportDraft d, bool orderable) async {

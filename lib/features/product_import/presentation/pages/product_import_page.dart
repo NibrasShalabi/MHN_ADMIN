@@ -66,7 +66,8 @@ class _NewImport extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ProductImportCubit, ProductImportState>(
       buildWhen: (a, b) => a.step != b.step || a.drafts != b.drafts || a.progress != b.progress ||
-          a.category != b.category || a.filterId != b.filterId || a.orderable != b.orderable || a.categories != b.categories,
+          a.category != b.category || a.filterId != b.filterId || a.orderable != b.orderable ||
+          a.categories != b.categories || a.failures != b.failures,
       builder: (context, s) {
         final cubit = context.read<ProductImportCubit>();
         return AdminCard(
@@ -137,7 +138,20 @@ class _NewImport extends StatelessWidget {
             ImportStep.done => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(AdminStrings.importDone(s.drafts.length), style: AdminTextStyles.body),
+                  Text(AdminStrings.importDone(s.drafts.length - s.failures.length), style: AdminTextStyles.body),
+                  if (s.failures.isNotEmpty) ...[
+                    const SizedBox(height: AdminConstants.spacingMd),
+                    Text(AdminStrings.importFailed(s.failures.length),
+                        style: AdminTextStyles.body.copyWith(color: AdminColors.danger)),
+                    for (final f in s.failures)
+                      SelectableText('• $f', style: AdminTextStyles.caption.copyWith(color: AdminColors.warning)),
+                    const SizedBox(height: AdminConstants.spacingSm),
+                    AdminButton(
+                      label: AdminStrings.importRetry,
+                      icon: Icons.refresh,
+                      onPressed: () => _confirmImport(context, s),
+                    ),
+                  ],
                   const SizedBox(height: AdminConstants.spacingMd),
                   AdminButton(label: AdminStrings.importAnother, kind: AdminButtonKind.secondary, onPressed: cubit.reset),
                 ],

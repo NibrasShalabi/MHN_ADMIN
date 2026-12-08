@@ -618,6 +618,8 @@ class AdminStrings {
   static String importConfirm(int n, String where) => 'استيراد $n منتج إلى $where؟';
   static String importProgress(int done, int total) => 'عم يرفع الصور ويحفظ… $done من $total';
   static String importDone(int n) => 'انحفظ $n منتج كمسودة. راجعهن، وبعدين انشرهن من سجل الاستيراد.';
+  static const String importRetry = 'إعادة المحاولة للي فشلو';
+  static String importFailed(int n) => 'ما انحفظ $n منتج. السبب جنب كل واحد:';
   static String importPublishConfirm(int n) => 'نشر $n منتج بالتطبيق؟';
   static String importDeleteTitle(int n) => 'حذف $n منتج مع صورهن؟';
   static String importDeleteHint(int n) => 'لا يمكن التراجع. اكتب $n للتأكيد.';

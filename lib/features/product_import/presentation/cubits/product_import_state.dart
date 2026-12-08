@@ -19,6 +19,9 @@ class ProductImportState extends Equatable {
   /// Something running in the history list (publish, move, delete).
   final String? busyBatchId;
 
+  /// Products the last run couldn't save, with why — shown after it.
+  final List<String> failures;
+
   /// One-shot message for a snackbar.
   final String? notice;
 
@@ -33,6 +36,7 @@ class ProductImportState extends Equatable {
     this.progress = 0,
     this.batches = const [],
     this.busyBatchId,
+    this.failures = const [],
     this.notice,
   });
 
@@ -63,6 +67,7 @@ class ProductImportState extends Equatable {
     int? progress,
     List<ImportBatch>? batches,
     String? Function()? busyBatchId,
+    List<String>? failures,
     String? notice,
   }) =>
       ProductImportState(
@@ -76,10 +81,11 @@ class ProductImportState extends Equatable {
         progress: progress ?? this.progress,
         batches: batches ?? this.batches,
         busyBatchId: busyBatchId == null ? this.busyBatchId : busyBatchId(),
+        failures: failures ?? this.failures,
         notice: notice,
       );
 
   @override
   List<Object?> get props =>
-      [step, categories, category, filterId, orderable, source, drafts, progress, batches, busyBatchId, notice];
+      [step, categories, category, filterId, orderable, source, drafts, progress, batches, busyBatchId, failures, notice];
 }

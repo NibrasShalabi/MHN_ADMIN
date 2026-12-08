@@ -52,7 +52,7 @@ class ProductImportCubit extends SafeCubit<ProductImportState> {
 
   void skip(int index) => emit(state.copyWith(drafts: [...state.drafts]..removeAt(index)));
 
-  void reset() => emit(state.copyWith(step: ImportStep.pick, drafts: const [], progress: 0));
+  void reset() => emit(state.copyWith(step: ImportStep.pick, drafts: const [], progress: 0, failures: const []));
 
   Future<void> runImport() async {
     final batch = ImportBatch(
@@ -62,15 +62,25 @@ class ProductImportCubit extends SafeCubit<ProductImportState> {
       filterId: state.filterId,
       count: state.drafts.length,
     );
-    emit(state.copyWith(step: ImportStep.importing, progress: 0));
+    emit(state.copyWith(step: ImportStep.importing, progress: 0, failures: const []));
     try {
-      await _repository.stage(batch, state.drafts,
+      final failed = await _repository.stage(batch, state.drafts,
           orderable: state.orderable, onProgress: (done) => emit(state.copyWith(progress: done)));
-      emit(state.copyWith(step: ImportStep.done, batches: await _repository.getBatches()));
+      emit(state.copyWith(
+        step: ImportStep.done,
+        batches: await _repository.getBatches(),
+        failures: [for (final (d, e) in failed) '${d.name}: ${_reason(e)}'],
+      ));
     } catch (e) {
       // What was saved stays; importing the same file again continues.
       emit(state.copyWith(step: ImportStep.preview, notice: AdminError.message(e)));
     }
+  }
+
+  /// The raw cause, short — "something went wrong" can't be fixed.
+  static String _reason(Object e) {
+    final raw = '$e'.replaceFirst('Exception: ', '');
+    return raw.length > 160 ? '${raw.substring(0, 160)}…' : raw;
   }
 
   Future<void> publish(String batchId) => _onBatch(batchId, () => _repository.publish(batchId));
