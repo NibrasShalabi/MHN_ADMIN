@@ -69,7 +69,7 @@ class FirebaseAnalyticsRepository implements AnalyticsRepository {
 
   @override
   Future<AnalyticsData> getAnalytics() async {
-    final results = await Future.wait([
+    final results = await Future.wait<Object?>([
       _ordersRepository.getOrdersSince(DateTime.now().subtract(window)),
       _supportRepository.getMessages(),
       _suggestionsRepository.getSuggestions(),
@@ -90,7 +90,7 @@ class FirebaseAnalyticsRepository implements AnalyticsRepository {
     final suppliers = results[3] as List;
     final loyaltyTxs = results[4] as List;
     final submissions = results[5] as List;
-    final totalUsers = results[6] as int;
+    final userCount = results[6] as int;
     final signups = results[7] as List<DateTime>;
     final categoryNames = {
       for (final d in (results[11] as QuerySnapshot<Map<String, dynamic>>).docs) d.id: '${d.data()['name'] ?? d.id}',
@@ -176,7 +176,7 @@ class FirebaseAnalyticsRepository implements AnalyticsRepository {
       topCategories: _rank(categoryUnits),
       topProducts: topProducts,
       topLoyaltyEarners: _rank(loyaltyTotals.map((phone, points) => MapEntry(loyaltyNames[phone] ?? phone, points))),
-      totalUsers: totalUsers,
+      totalUsers: userCount,
       netProfit: netProfit,
       uncostedRevenue: uncostedRevenue,
       averageOrderValue: orders.isEmpty ? 0.0 : totalRevenue / orders.length,
