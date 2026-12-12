@@ -42,10 +42,16 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
     required String section,
     required ProductPricing pricing,
     String query = '',
+    String? categoryId,
+    String? filterId,
     Object? after,
   }) async {
     final key = SearchKeys.keyOf(query);
-    var q = _listed(section: section, pricing: pricing);
+    // A category already implies its section; indexes in firestore.indexes.json.
+    var q = key == null && categoryId != null
+        ? _listed(pricing: pricing).where('categoryId', isEqualTo: categoryId)
+        : _listed(section: section, pricing: pricing);
+    if (key == null && categoryId != null && filterId != null) q = q.where('filterId', isEqualTo: filterId);
     q = key == null ? q.orderBy('createdAt', descending: true) : q.where('searchKeys', arrayContains: key);
     if (after is DocumentSnapshot) q = q.startAfterDocument(after);
     final snap = await q.limit(_pageSize).get();
@@ -75,6 +81,41 @@ class FirebaseAdminProductsRepository implements ProductsRepository {
         final agg = await _products.where('stock', isEqualTo: 0).count().get();
         return agg.count ?? 0;
       });
+
+  @override
+  Future<List<Product>> getByIds(Iterable<String> ids) async =>
+      [for (final d in await _docsByIds('products', ids)) _fromDoc(d)];
+
+  @override
+  Future<Map<String, ProductPrivate>> getPrivateByIds(Iterable<String> ids) async =>
+      {for (final d in await _docsByIds(_private, ids)) d.id: _privateFromMap(d.data())};
+
+  @override
+  Future<Map<String, int>> countBy(String field, Iterable<String> ids) async {
+    final list = ids.toList();
+    final counts = await Future.wait([
+      for (final id in list)
+        AdminCache.get('FirebaseAdminProductsRepository.countBy.$field.$id', () async {
+          return (await _products.where(field, isEqualTo: id).count().get()).count ?? 0;
+        }),
+    ]);
+    return {for (final (i, id) in list.indexed) id: counts[i]};
+  }
+
+  @override
+  Future<int> count() => AdminCache.get('FirebaseAdminProductsRepository.count', () async {
+        return (await _products.count().get()).count ?? 0;
+      });
+
+  /// Firestore's whereIn takes 30 ids at a time.
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _docsByIds(String collection, Iterable<String> ids) async {
+    final list = ids.toSet().toList();
+    final chunks = [for (var i = 0; i < list.length; i += 30) list.sublist(i, i + 30 > list.length ? list.length : i + 30)];
+    final snaps = await Future.wait([
+      for (final c in chunks) _db.collection(collection).where(FieldPath.documentId, whereIn: c).get(),
+    ]);
+    return [for (final s in snaps) ...s.docs];
+  }
 
   @override
   Future<List<Product>> getProducts() => AdminCache.get('FirebaseAdminProductsRepository.getProducts', () async {

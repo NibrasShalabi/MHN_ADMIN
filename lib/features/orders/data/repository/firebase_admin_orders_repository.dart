@@ -7,7 +7,6 @@ import '../../domain/entities/order_check.dart';
 import '../../domain/entities/payment_not_verified_exception.dart';
 import '../../../messages/data/repository/customer_messages.dart';
 import '../../../messages/domain/entities/message_event.dart';
-import '../../../shipping/domain/entities/shipping_rates.dart';
 import 'orders_repository.dart';
 import '../../../../core/data/admin_cache.dart';
 
@@ -288,12 +287,7 @@ class FirebaseAdminOrdersRepository implements OrdersRepository {
       supply += (p['shippingPrice'] as num? ?? 0).toDouble() * item.quantity;
     }
 
-    final rates = ShippingRates.fromMap((await _db.collection('config').doc('shipping').get()).data() ?? const {});
-    return OrderCheck(
-      expectedItems: items,
-      expectedSupplyShipping: supply,
-      expectedDelivery: rates.deliveryFor(order.governorate, items),
-    );
+    return OrderCheck(expectedItems: items, expectedSupplyShipping: supply);
   }
 
   // ===== Batches =====

@@ -4,6 +4,7 @@ import '../../../../core/utils/money.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/admin_constants.dart';
 import '../../../../core/constants/admin_strings.dart';
 import '../../../../core/theme/admin_colors.dart';
@@ -79,7 +80,16 @@ class _AnalyticsView extends StatelessWidget {
               onChanged: (p) => cubit.setPeriod(p!),
             ),
             const SizedBox(height: AdminConstants.spacingSm),
-            Text(AdminStrings.analyticsWindow, style: AdminTextStyles.caption),
+            Row(
+              children: [
+                Expanded(child: Text(AdminStrings.analyticsWindow, style: AdminTextStyles.caption)),
+                TextButton.icon(
+                  onPressed: () => launchUrl(Uri.parse(AdminStrings.firebaseUsageUrl), mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.open_in_new, size: 16, color: AdminColors.gold),
+                  label: Text(AdminStrings.firebaseUsage, style: AdminTextStyles.caption.copyWith(color: AdminColors.gold)),
+                ),
+              ],
+            ),
             const SizedBox(height: AdminConstants.spacingLg),
             _buildFinancialSection(state, daily, previous, currency),
             const SizedBox(height: AdminConstants.spacingLg),
@@ -156,7 +166,9 @@ class _AnalyticsView extends StatelessWidget {
                 trend: _trend(revenue, previous, prevRevenue),
               ),
               StatCard(
-                label: AdminStrings.netProfit,
+                label: state.data.uncostedRevenue > 0
+                    ? AdminStrings.netProfitPartial(Money.format(state.data.uncostedRevenue))
+                    : AdminStrings.netProfit,
                 value: Money.format(state.data.netProfit),
                 valueColor: AdminColors.gold,
                 icon: Icons.trending_up,
@@ -209,9 +221,21 @@ class _AnalyticsView extends StatelessWidget {
         AdminResponsiveRow(
           children: [
             StatCard(
-              label: AdminStrings.totalProductImages,
-              value: '${state.data.totalProductImages}',
-              icon: Icons.photo_library_outlined,
+              label: AdminStrings.productCount,
+              value: '${state.data.productCount}',
+              icon: Icons.inventory_2_outlined,
+            ),
+            StatCard(
+              label: AdminStrings.outOfStock,
+              value: '${state.data.outOfStockCount}',
+              valueColor: AdminColors.danger,
+              icon: Icons.remove_shopping_cart_outlined,
+            ),
+            StatCard(
+              label: AdminStrings.importDrafts,
+              value: '${state.data.draftCount}',
+              valueColor: AdminColors.warning,
+              icon: Icons.drafts_outlined,
             ),
             StatCard(
               label: AdminStrings.mostOrderedProduct,
@@ -229,7 +253,7 @@ class _AnalyticsView extends StatelessWidget {
             _RankedTable(
               title: AdminStrings.topCategories,
               entries: state.data.topCategories,
-              unit: AdminStrings.viewsWord,
+              unit: AdminStrings.piecesWord,
               icon: Icons.category_outlined,
             ),
             _RankedTable(

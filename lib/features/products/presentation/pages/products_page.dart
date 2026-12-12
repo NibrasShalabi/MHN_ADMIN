@@ -13,7 +13,9 @@ import '../../../../core/media/media_thumb.dart';
 import '../../../../core/widgets/admin_data_table.dart';
 import '../../../../core/widgets/admin_load_more.dart';
 import '../../../../core/widgets/admin_text_input.dart';
+import '../../../categories/data/repository/categories_repository.dart';
 import '../../../categories/domain/entities/category.dart';
+import '../widgets/category_filter_bar.dart';
 import '../../data/repository/products_repository.dart';
 import '../../domain/entities/product.dart';
 import '../cubits/products_cubit.dart';
@@ -42,8 +44,19 @@ class ProductsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ProductsCubit(GetIt.instance<ProductsRepository>(), section: _section, pricing: pricingMode)
-        ..loadProducts(),
+      create: (_) {
+        final cubit = ProductsCubit(GetIt.instance<ProductsRepository>(), section: _section, pricing: pricingMode)
+          ..loadProducts();
+        // Category tabs for the store and fitness lists.
+        final tabsScope = supplierId == null && pricingMode == ProductPricing.money ? (scope ?? CategoryScope.store) : null;
+        if (tabsScope != null) {
+          GetIt.instance<CategoriesRepository>().getCategories().then<void>(
+                (all) => cubit.loadCategories([for (final c in all) if (c.scope == tabsScope) c]),
+                onError: (_) {},
+              );
+        }
+        return cubit;
+      },
 
       child: _ProductsView(pricingMode: pricingMode, scope: scope, supplierId: supplierId),
     );
@@ -120,6 +133,23 @@ class _ProductsViewState extends State<_ProductsView> {
               ),
             ),
           ],
+        ),
+        BlocBuilder<ProductsCubit, ProductsState>(
+          buildWhen: (a, b) =>
+              a.categories != b.categories || a.counts != b.counts || a.categoryId != b.categoryId || a.filterId != b.filterId,
+          builder: (context, state) => state.categories.isEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: AdminConstants.spacingMd),
+                  child: CategoryFilterBar(
+                    categories: state.categories,
+                    counts: state.counts,
+                    categoryId: state.categoryId,
+                    filterId: state.filterId,
+                    onCategory: context.read<ProductsCubit>().selectCategory,
+                    onFilter: context.read<ProductsCubit>().selectFilter,
+                  ),
+                ),
         ),
         const SizedBox(height: AdminConstants.spacingLg),
         BlocBuilder<ProductsCubit, ProductsState>(

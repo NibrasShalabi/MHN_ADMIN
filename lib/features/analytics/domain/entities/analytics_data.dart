@@ -38,11 +38,12 @@ class AnalyticsData extends Equatable {
   final List<RankedEntry> topLoyaltyEarners;
   final int totalUsers;
 
-  // Financial (8.3) — netProfit is an estimate: orders don't currently
-  // record which product line each item was, so it's revenue times the
-  // average margin across priced products rather than a true per-order
-  // cost sum. Exact once orders link items to a product id.
+  /// Per order line: (what the customer actually paid − cost) × quantity,
+  /// cancelled orders left out — so fire/spark deal prices count as sold.
+  /// Lines whose product has no cost price aren't in it; [uncostedRevenue]
+  /// says how much revenue that is.
   final double netProfit;
+  final double uncostedRevenue;
   final double averageOrderValue;
 
   // Customers (8.3)
@@ -62,7 +63,10 @@ class AnalyticsData extends Equatable {
   // this app currently records — showing a number for those would be
   // decoration, not a stat.
   final List<RankedEntry> topPrograms;
-  final int totalProductImages;
+  // Catalog
+  final int productCount;
+  final int outOfStockCount;
+  final int draftCount;
   final RankedEntry? mostOrderedProduct;
 
   const AnalyticsData({
@@ -72,6 +76,7 @@ class AnalyticsData extends Equatable {
     this.topLoyaltyEarners = const [],
     this.totalUsers = 0,
     this.netProfit = 0,
+    this.uncostedRevenue = 0,
     this.averageOrderValue = 0,
     this.topOrderingCustomers = const [],
     this.topSpendingCustomers = const [],
@@ -79,7 +84,9 @@ class AnalyticsData extends Equatable {
     this.mostActiveCustomers = const [],
     this.topSellingSuppliers = const [],
     this.topPrograms = const [],
-    this.totalProductImages = 0,
+    this.productCount = 0,
+    this.outOfStockCount = 0,
+    this.draftCount = 0,
     this.mostOrderedProduct,
   });
 
@@ -91,6 +98,7 @@ class AnalyticsData extends Equatable {
     topLoyaltyEarners,
     totalUsers,
     netProfit,
+    uncostedRevenue,
     averageOrderValue,
     topOrderingCustomers,
     topSpendingCustomers,
@@ -98,7 +106,9 @@ class AnalyticsData extends Equatable {
     mostActiveCustomers,
     topSellingSuppliers,
     topPrograms,
-    totalProductImages,
+    productCount,
+    outOfStockCount,
+    draftCount,
     mostOrderedProduct,
   ];
 }

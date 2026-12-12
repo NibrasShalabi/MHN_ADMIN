@@ -25,6 +25,9 @@ class SubmissionsCubit extends SafeCubit<SubmissionsState> {
   Future<bool> reply(FitnessSubmission s, String text) =>
       _write(() => _repository.reply(s, text), s.withStatus(SubmissionStatus.contacted));
 
+  Future<bool> setPayment(FitnessSubmission s, ProgramPayment p, {String? reason}) =>
+      _write(() => _repository.setPayment(s, p, reason: reason), s.withPayment(p, reason: reason));
+
   Future<bool> _write(Future<void> Function() action, FitnessSubmission updated) async {
     try {
       await action();

@@ -186,7 +186,8 @@ class _OrderDetailsPanelState extends State<OrderDetailsPanel> {
         if (order.itemsTotal > 0) ...[
           _InfoRow(label: AdminStrings.itemsTotal, value: Money.format(order.itemsTotal)),
           _InfoRow(label: AdminStrings.supplyShipping, value: Money.format(order.supplyShipping)),
-          _InfoRow(label: AdminStrings.deliveryFee, value: Money.format(order.deliveryFee)),
+          // Older orders only — delivery is now paid to Al-Qadmous on receipt.
+          if (order.deliveryFee > 0) _InfoRow(label: AdminStrings.deliveryFee, value: Money.format(order.deliveryFee)),
         ],
         _InfoRow(label: AdminStrings.grandTotal, value: Money.format(order.totalPrice)),
         if (order.itemsTotal > 0)

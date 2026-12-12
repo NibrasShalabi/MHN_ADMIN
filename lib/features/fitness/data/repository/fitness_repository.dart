@@ -16,6 +16,9 @@ abstract class FitnessRepository {
   /// A written reply from the specialist, delivered to the customer's messages.
   Future<void> reply(FitnessSubmission submission, String text);
 
+  /// Confirms or rejects the program's payment; the customer gets a message.
+  Future<void> setPayment(FitnessSubmission submission, ProgramPayment payment, {String? reason});
+
   /// The number customers reach from the supplements page and from
   /// consult-only products (config/fitness).
   Future<String> getSpecialistWhatsapp();

@@ -2,7 +2,6 @@ import '../../features/app_update/data/app_update_repository.dart';
 import '../../features/messages/data/repository/broadcasts_repository.dart';
 import '../../features/messages/data/repository/customer_messages.dart';
 import '../../features/payments/data/repository/payment_settings_repository.dart';
-import '../../features/shipping/data/repository/shipping_repository.dart';
 import '../../features/exchange_rates/exchange_rates_repository.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -81,8 +80,6 @@ void setupInjector() {
         () => FirebaseAdminCategoriesRepository(db, getIt<MediaService>()),
   );
 
-  // ===== Shipping =====
-  getIt.registerLazySingleton(() => ShippingRepository(db));
   getIt.registerLazySingleton(() => ExchangeRatesRepository(db));
   getIt.registerLazySingleton(() => AppUpdateRepository(db));
   getIt.registerLazySingleton(() => PaymentSettingsRepository(db, getIt<MediaService>()));

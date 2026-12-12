@@ -152,6 +152,18 @@ class _SubmissionDetailsState extends State<SubmissionDetails> {
         _Row(AdminStrings.customerPhoneLabel, s.customerPhone.isEmpty ? '—' : s.customerPhone, copyable: true),
         if (s.governorate case final g?) _Row(AdminStrings.customerGovernorateLabel, g),
         _Row(AdminStrings.submissionDate, DateFormat('yyyy/MM/dd · HH:mm', 'ar').format(s.submittedAt)),
+        if (s.payment != ProgramPayment.none) ...[
+          const SizedBox(height: AdminConstants.spacingMd),
+          _PaymentBox(
+            submission: s,
+            busy: _busy,
+            onVerify: () => _run(() => cubit.setPayment(s, ProgramPayment.verified), AdminStrings.saved),
+            onReject: () async {
+              final reason = await _askReason(context);
+              if (reason != null) await _run(() => cubit.setPayment(s, ProgramPayment.rejected, reason: reason), AdminStrings.saved);
+            },
+          ),
+        ],
         const SizedBox(height: AdminConstants.spacingMd),
         AdminOptionChips<SubmissionStatus>(
           options: SubmissionStatus.values,
@@ -193,6 +205,79 @@ class _SubmissionDetailsState extends State<SubmissionDetails> {
                   }, AdminStrings.fitnessReplySent),
         ),
       ],
+    );
+  }
+}
+
+Future<String?> _askReason(BuildContext context) {
+  final reason = TextEditingController(text: AdminStrings.fitnessRejectDefault);
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: AdminColors.surface,
+      title: Text(AdminStrings.rejectPayment, style: AdminTextStyles.sectionTitle),
+      content: AdminTextInput(controller: reason, maxLines: 3),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text(AdminStrings.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, reason.text.trim().isEmpty ? AdminStrings.fitnessRejectDefault : reason.text.trim()),
+          child: const Text(AdminStrings.confirm),
+        ),
+      ],
+    ),
+  ).whenComplete(reason.dispose);
+}
+
+/// The program's payment: amount, Sham Cash transaction number, and the
+/// confirm / reject buttons while it waits.
+class _PaymentBox extends StatelessWidget {
+  final FitnessSubmission submission;
+  final bool busy;
+  final VoidCallback onVerify;
+  final VoidCallback onReject;
+
+  const _PaymentBox({required this.submission, required this.busy, required this.onVerify, required this.onReject});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = submission;
+    final color = switch (s.payment) {
+      ProgramPayment.verified => AdminColors.success,
+      ProgramPayment.rejected => AdminColors.danger,
+      _ => AdminColors.warning,
+    };
+    return Container(
+      padding: const EdgeInsets.all(AdminConstants.spacingMd),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AdminConstants.radiusSm),
+        border: Border.all(color: color),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(AdminStrings.programPayment, style: AdminTextStyles.tableHeader)),
+              AdminStatusChip(label: s.payment.label, color: color),
+            ],
+          ),
+          const SizedBox(height: AdminConstants.spacingSm),
+          if (s.amount case final a?) _Row(AdminStrings.programPrice, '\$${a.toStringAsFixed(2)}'),
+          _Row(AdminStrings.shamCashTxid, s.txid ?? '—', copyable: s.txid != null),
+          if (s.paymentRejectReason case final r? when s.payment == ProgramPayment.rejected) _Row(AdminStrings.rejectReason, r),
+          if (s.payment == ProgramPayment.submitted) ...[
+            const SizedBox(height: AdminConstants.spacingSm),
+            Row(
+              children: [
+                Expanded(child: AdminButton(label: AdminStrings.verifyPayment, icon: Icons.check, onPressed: busy ? null : onVerify)),
+                const SizedBox(width: AdminConstants.spacingSm),
+                AdminButton(label: AdminStrings.rejectPayment, kind: AdminButtonKind.secondary, onPressed: busy ? null : onReject),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

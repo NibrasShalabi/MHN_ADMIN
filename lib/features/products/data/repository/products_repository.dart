@@ -23,12 +23,18 @@ abstract class ProductsRepository {
   Future<List<Product>> getProducts();
 
   /// A page of one section's list, newest first; with [query], name matches.
+  /// [categoryId] / [filterId] narrow browsing (a search ignores them).
   Future<ProductBatch> getPage({
     required String section,
     required ProductPricing pricing,
     String query = '',
+    String? categoryId,
+    String? filterId,
     Object? after,
   });
+
+  /// How many products each value of [field] (categoryId / filterId) has.
+  Future<Map<String, int>> countBy(String field, Iterable<String> ids);
 
   /// Store-priced products matching [query] — the pickers.
   Future<List<Product>> search(String query, {String? section});
@@ -43,6 +49,14 @@ abstract class ProductsRepository {
 
   /// Whole collection — Analytics only.
   Future<Map<String, ProductPrivate>> getAllPrivate();
+
+  /// Only these products / their private data — analytics reads what was
+  /// ordered, not the whole catalog.
+  Future<List<Product>> getByIds(Iterable<String> ids);
+  Future<Map<String, ProductPrivate>> getPrivateByIds(Iterable<String> ids);
+
+  /// Live products in the app.
+  Future<int> count();
 
   Future<void> addProduct(Product product, ProductPrivate private);
   Future<void> updateProduct(Product product, ProductPrivate private);

@@ -22,7 +22,7 @@ class AdminStrings {
   static const String somethingWentWrong = 'حدث خطأ، حاول لاحقاً';
   static const String broadcastForNew = 'تظهر كمان للزبائن يلي بيسجّلوا بعدين (ترحيب، سياسة…)';
   static const String loadMore = 'تحميل المزيد';
-  static const String analyticsWindow = 'الأرقام عن آخر 90 يوم';
+  static const String analyticsWindow = 'الأرقام عن آخر 90 يوم، والطلبات الملغية ما بتنحسب بالإيرادات ولا بالربح.';
   static const String reviewsPending = 'بانتظار الموافقة';
   static const String reviewsPublished = 'المنشورة على المتجر';
   static const String reviewDeleteConfirm = 'حذف هالتقييم من المتجر؟ الزبون ما بيقدر يقيّم مرة تانية.';
@@ -285,7 +285,6 @@ class AdminStrings {
   static const String paymentPoints = 'نقاط الولاء';
 
   // ===== Shipping =====
-  static const String navShipping = 'الشحن';
   static const String shamCashQr = 'باركود الاستلام';
   static const String shamCashQrHint = 'لقطة باركود الاستلام من تطبيق شام كاش — بيطلع للزبون فوق الرقم';
   static const String navAppUpdate = 'تحديث التطبيق';
@@ -315,11 +314,6 @@ class AdminStrings {
   static const String shamCashHint = 'رقم شام كاش';
   static const String copy = 'نسخ';
   static const String copied = 'تم النسخ';
-  static const String deliveryFees = 'رسوم التوصيل حسب المحافظة';
-  static const String deliveryFeesHint = 'من عندك لعند العميل — بتنضاف تلقائياً عالطلب حسب محافظته. اترك 0 للمجاني.';
-  static const String freeDelivery = 'توصيل مجاني فوق مبلغ معيّن';
-  static const String freeDeliveryAbove = 'الحد الأدنى لقيمة المنتجات';
-  static const String freeDeliveryHint = 'مطفّى افتراضياً — شغّله بس توافق عليه';
   static const String supplyShippingLabel = 'شحن التوريد للقطعة (0 = مجاني)';
   static const String itemsTotal = 'المنتجات';
   static const String supplyShipping = 'شحن التوريد';
@@ -459,7 +453,6 @@ class AdminStrings {
   static const String revenue = 'الإيراد';
   static const String ordersOverTime = 'الطلبات عبر الزمن';
   static const String orderStatusDistribution = 'توزيع حالات الطلبات';
-  static const String viewsWord = 'مشاهدة';
 
 
 
@@ -491,7 +484,6 @@ class AdminStrings {
   static const String dealMissingProduct = 'المنتج محذوف — العرض ما بيطلع بالتطبيق، ألغيه';
   static const String productDiscount = 'خصم على المنتج';
   static const String productDiscountHint = 'اترك فارغاً إذا لا يوجد خصم';
-  static const String totalProductImages = 'إجمالي صور المنتجات';
   static const String mostOrderedProduct = 'المنتج الأكثر طلباً';
 
   static const String needsAttention = 'يحتاج انتباهك';
@@ -639,4 +631,23 @@ class AdminStrings {
   static const String programHours = 'أيام وأوقات التواصل';
   static const String programPrice = 'التكلفة';
   static const String programSlogan = 'الشعار';
+
+  // ===== Analytics =====
+  static const String productCount = 'المنتجات بالتطبيق';
+  static const String outOfStock = 'نفدت';
+  static const String importDrafts = 'مسودات استيراد';
+  static const String piecesWord = 'قطعة';
+  static const String firebaseUsage = 'استهلاك Firebase';
+  static const String firebaseUsageUrl = 'https://console.firebase.google.com/project/mhn-shopping/usage';
+  static String netProfitPartial(String uncosted) => 'صافي الربح (بدون $uncosted منتجات ما إلها سعر تكلفة)';
+  static const String all = 'الكل';
+
+  // ===== Program payment =====
+  static const String programPayment = 'الدفع';
+  static const String verifyPayment = 'تأكيد الدفع';
+  static const String rejectPayment = 'رفض الدفع';
+  static const String shamCashTxid = 'رقم العملية (شام كاش)';
+  static const String fitnessRejectDefault = 'ما لقينا دفعة بهالرقم. تأكدي من رقم العملية والمبلغ.';
+  static const String programPriceUsd = 'سعر البرنامج بالدولار (للدفع)';
+  static const String programPriceUsdHint = 'الزبونة بتدفعو بشام كاش بعد الفورم، والتواصل مع المختصة بينفتح بعد ما تأكّد الدفع. اتركه فاضي للبرنامج المجاني.';
 }

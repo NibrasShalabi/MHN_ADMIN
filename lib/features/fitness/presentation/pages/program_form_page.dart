@@ -37,6 +37,7 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
 
   /// The intro page: about, how it works, notes (one per line), hours, price, slogan.
   late final Map<String, TextEditingController> _intro;
+  late final TextEditingController _priceUsd;
 
 
   @override
@@ -55,6 +56,7 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
       'price': TextEditingController(text: p.price),
       'slogan': TextEditingController(text: p.slogan),
     };
+    _priceUsd = TextEditingController(text: p.priceUsd?.toString() ?? '');
     _titleController = TextEditingController(text: p.title);
     _introController = TextEditingController(text: p.intro);
     _whatsappController = TextEditingController(text: p.coachWhatsappUrl);
@@ -67,6 +69,7 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
     _titleController.dispose();
     _introController.dispose();
     _whatsappController.dispose();
+    _priceUsd.dispose();
     for (final c in _intro.values) {
       c.dispose();
     }
@@ -89,6 +92,7 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
       hours: _text('hours'),
       price: _text('price'),
       slogan: _text('slogan'),
+      priceUsd: double.tryParse(_priceUsd.text.trim()),
     );
     final cubit = context.read<ProgramsCubit>();
     cubit.saveProgram(program);
@@ -154,6 +158,11 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
                       ),
                       AdminField(label: AdminStrings.programHours, child: AdminTextInput(controller: _intro['hours']!)),
                       AdminField(label: AdminStrings.programPrice, child: AdminTextInput(controller: _intro['price']!)),
+                      AdminField(
+                        label: AdminStrings.programPriceUsd,
+                        hint: AdminStrings.programPriceUsdHint,
+                        child: AdminTextInput(controller: _priceUsd, keyboardType: TextInputType.number),
+                      ),
                       AdminField(label: AdminStrings.programSlogan, child: AdminTextInput(controller: _intro['slogan']!)),
                     ],
                   ),

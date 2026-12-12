@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import 'product.dart';
 
 /// Admin-only product data, stored in `productsPrivate/{productId}`.
 ///
@@ -18,13 +17,4 @@ class ProductPrivate extends Equatable {
 
   @override
   List<Object?> get props => [costPrice, sourceUrl];
-}
-
-/// Average margin of products with a known cost — used by Analytics.
-double averageMargin(Iterable<Product> products, Map<String, ProductPrivate> private) {
-  final margins = [
-    for (final p in products)
-      if (private[p.id]?.costPrice case final cost? when p.price > 0) (p.price - cost) / p.price,
-  ];
-  return margins.isEmpty ? 0 : margins.reduce((a, b) => a + b) / margins.length;
 }

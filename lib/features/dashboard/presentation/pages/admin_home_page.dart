@@ -1,6 +1,5 @@
 import '../../../messages/presentation/pages/messages_page.dart';
 import '../../../payments/presentation/pages/payment_settings_page.dart';
-import '../../../shipping/presentation/pages/shipping_page.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app_update/presentation/app_update_page.dart';
@@ -91,7 +90,6 @@ class _SectionBody extends StatelessWidget {
         AdminSection.products => const ProductsPage(),
         AdminSection.productImport => const ProductImportPage(),
         AdminSection.orders => const OrdersPage(),
-        AdminSection.shipping => const ShippingPage(),
         AdminSection.payments => const PaymentSettingsPage(),
         AdminSection.messages => const MessagesPage(),
         AdminSection.categories => const CategoriesPage(),

@@ -13,6 +13,22 @@ enum SubmissionStatus {
       values.firstWhere((s) => s.key == key, orElse: () => pending);
 }
 
+/// The program's payment (Sham Cash). The app opens the coach's WhatsApp
+/// only once it's [verified]. [none] = a free program or an older request.
+enum ProgramPayment {
+  none('none', ''),
+  unpaid('unpaid', 'بانتظار الدفع'),
+  submitted('submitted', 'دفع، بانتظار التأكيد'),
+  verified('verified', 'الدفع مؤكد'),
+  rejected('rejected', 'الدفع مرفوض');
+
+  final String key;
+  final String label;
+  const ProgramPayment(this.key, this.label);
+
+  static ProgramPayment fromKey(String? key) => values.firstWhere((p) => p.key == key, orElse: () => none);
+}
+
 /// One question and the customer's answer, with the question text as it
 /// was when she answered — editing the form later can't relabel old data.
 class SubmissionAnswer extends Equatable {
@@ -40,6 +56,10 @@ class FitnessSubmission extends Equatable {
   final List<SubmissionAnswer> answers;
   final SubmissionStatus status;
   final DateTime submittedAt;
+  final ProgramPayment payment;
+  final double? amount;
+  final String? txid;
+  final String? paymentRejectReason;
 
   const FitnessSubmission({
     required this.id,
@@ -53,9 +73,17 @@ class FitnessSubmission extends Equatable {
     required this.answers,
     this.status = SubmissionStatus.pending,
     required this.submittedAt,
+    this.payment = ProgramPayment.none,
+    this.amount,
+    this.txid,
+    this.paymentRejectReason,
   });
 
-  FitnessSubmission withStatus(SubmissionStatus s) => FitnessSubmission(
+  FitnessSubmission withStatus(SubmissionStatus s) => _copy(status: s);
+
+  FitnessSubmission withPayment(ProgramPayment p, {String? reason}) => _copy(payment: p, reason: reason);
+
+  FitnessSubmission _copy({SubmissionStatus? status, ProgramPayment? payment, String? reason}) => FitnessSubmission(
         id: id,
         path: path,
         userId: userId,
@@ -65,8 +93,12 @@ class FitnessSubmission extends Equatable {
         customerPhone: customerPhone,
         governorate: governorate,
         answers: answers,
-        status: s,
+        status: status ?? this.status,
         submittedAt: submittedAt,
+        payment: payment ?? this.payment,
+        amount: amount,
+        txid: txid,
+        paymentRejectReason: reason ?? paymentRejectReason,
       );
 
   /// wa.me wants digits with the country code: 0912… → 963912…
@@ -80,5 +112,5 @@ class FitnessSubmission extends Equatable {
 
   @override
   List<Object?> get props =>
-      [id, path, userId, programId, programTitle, customerName, customerPhone, governorate, answers, status, submittedAt];
+      [id, path, userId, programId, programTitle, customerName, customerPhone, governorate, answers, status, submittedAt, payment, amount, txid, paymentRejectReason];
 }

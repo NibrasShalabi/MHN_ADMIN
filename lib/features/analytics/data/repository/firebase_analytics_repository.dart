@@ -13,13 +13,14 @@ import '../../../support/domain/entities/support_message.dart';
 import '../../domain/entities/analytics_data.dart';
 import 'analytics_repository.dart';
 
-/// Firebase implementation لـ AnalyticsRepository
-///
-/// Read optimization:
-/// - كل البيانات تُجلب parallel بـ Future.wait
-/// - daily يُحسب من الـ orders الحقيقية (ما في fake data)
-/// - totalUsers يُقرأ من config/stats (يُحدَّث بـ Cloud Function)
-/// - Read count: ~7 reads per analytics load (واحد per repository)
+/// What the analytics page shows, from real data:
+/// - Orders of the last [window] days; cancelled ones count only as
+///   cancelled (not in revenue, profit, best sellers or customers).
+/// - Profit per order line: (price the customer paid − cost) × quantity.
+/// - Products are read only for what was ordered (by id), counts use
+///   count() — the cost stays flat however big the catalog gets.
+/// - Users: a count of the users collection; new users per day from
+///   their sign-up date.
 class FirebaseAnalyticsRepository implements AnalyticsRepository {
   final FirebaseFirestore _db;
   final LoyaltyRepository _loyaltyRepository;
@@ -55,60 +56,91 @@ class FirebaseAnalyticsRepository implements AnalyticsRepository {
   }
 
   @override
-  Future<int> totalUsers() async {
-    final doc = await _db.collection('config').doc('stats').get();
-    return doc.data()?['totalUsers'] as int? ?? 0;
+  Future<int> totalUsers() async => (await _db.collection('users').count().get()).count ?? 0;
+
+  /// Sign-up times of users who joined in the last 30 days.
+  Future<List<DateTime>> _recentSignups() async {
+    final since = DateTime.now().subtract(const Duration(days: 30));
+    final snap = await _db.collection('users').where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(since)).get();
+    return [for (final d in snap.docs) if (d.data()['createdAt'] case final Timestamp t) t.toDate()];
   }
+
+  Future<int> _count(Query<Map<String, dynamic>> q) async => (await q.count().get()).count ?? 0;
 
   @override
   Future<AnalyticsData> getAnalytics() async {
-    // جلب كل البيانات parallel — تقليل الـ latency
     final results = await Future.wait([
       _ordersRepository.getOrdersSince(DateTime.now().subtract(window)),
       _supportRepository.getMessages(),
       _suggestionsRepository.getSuggestions(),
-      _productsRepository.getProducts(),
       _suppliersRepository.getSuppliers(),
       _loyaltyRepository.getTransactions(),
       _fitnessRepository.getSubmissions(),
-      _db.collection('config').doc('stats').get(), // totalUsers
-      _productsRepository.getAllPrivate(), // costPrice — admin-only collection
+      totalUsers(),
+      _recentSignups(),
+      _productsRepository.count(),
+      _productsRepository.countOutOfStock(),
+      _count(_db.collection('importDrafts')),
+      _db.collection('categories').get(),
     ]);
 
-    final orders = results[0] as List<Order>;
+    final allOrders = results[0] as List<Order>;
     final support = results[1] as List;
     final suggestions = results[2] as List;
-    final products = results[3] as List;
-    final suppliers = results[4] as List;
-    final loyaltyTxs = results[5] as List;
-    final submissions = results[6] as List;
-    final statsDoc = results[7] as DocumentSnapshot<Map<String, dynamic>>;
-    final privateData = results[8] as Map<String, ProductPrivate>;
+    final suppliers = results[3] as List;
+    final loyaltyTxs = results[4] as List;
+    final submissions = results[5] as List;
+    final totalUsers = results[6] as int;
+    final signups = results[7] as List<DateTime>;
+    final categoryNames = {
+      for (final d in (results[11] as QuerySnapshot<Map<String, dynamic>>).docs) d.id: '${d.data()['name'] ?? d.id}',
+    };
 
-    final totalUsers = statsDoc.data()?['totalUsers'] as int? ?? 0;
+    // Cancelled orders are counted as cancelled, and nowhere else.
+    final orders = allOrders.where((o) => o.status != OrderStatus.cancelled).toList();
+    final orderedIds = {for (final o in orders) for (final i in o.items) i.productId};
+    final ordered = await Future.wait([
+      _productsRepository.getByIds(orderedIds),
+      _productsRepository.getPrivateByIds(orderedIds),
+    ]);
+    final productById = {for (final p in ordered[0] as List<Product>) p.id: p};
+    final privateById = ordered[1] as Map<String, ProductPrivate>;
 
-    // ===== Daily (من الـ orders الحقيقية) =====
-    final daily = _buildDaily(orders);
-
-    // ===== Financial =====
+    // ===== Money =====
     final totalRevenue = orders.fold<double>(0, (s, o) => s + o.totalPrice);
-    final avgMargin = averageMargin(products.cast<Product>(), privateData);
-    final averageOrderValue = orders.isEmpty ? 0.0 : totalRevenue / orders.length;
+    var netProfit = 0.0;
+    var uncostedRevenue = 0.0;
+    final productUnits = <String, num>{};
+    final categoryUnits = <String, num>{};
+    final supplierNameById = {for (final s in suppliers) s.id: s.name};
+    final supplierUnits = <String, num>{};
+    for (final o in orders) {
+      for (final i in o.items) {
+        productUnits.update(i.productName, (v) => v + i.quantity, ifAbsent: () => i.quantity);
+        final product = productById[i.productId];
+        if (product?.category case final c?) {
+          categoryUnits.update(categoryNames[c] ?? c, (v) => v + i.quantity, ifAbsent: () => i.quantity);
+        }
+        if (product?.supplierId case final s?) {
+          supplierUnits.update(supplierNameById[s] ?? s, (v) => v + i.quantity, ifAbsent: () => i.quantity);
+        }
+        if (i.isPoints) continue;
+        final cost = privateById[i.productId]?.costPrice;
+        if (cost == null) {
+          uncostedRevenue += i.unitPrice * i.quantity;
+        } else {
+          netProfit += (i.unitPrice - cost) * i.quantity;
+        }
+      }
+    }
 
     // ===== Customers =====
     final orderCounts = <String, num>{};
     final orderSpend = <String, num>{};
-    final productOrderCounts = <String, num>{};
-
     for (final o in orders) {
-      final key = o.customerName;
-      orderCounts.update(key, (v) => v + 1, ifAbsent: () => 1);
-      orderSpend.update(key, (v) => v + o.totalPrice, ifAbsent: () => o.totalPrice);
-      for (final item in o.items) {
-        productOrderCounts.update(item.productName, (v) => v + item.quantity, ifAbsent: () => item.quantity);
-      }
+      orderCounts.update(o.customerName, (v) => v + 1, ifAbsent: () => 1);
+      orderSpend.update(o.customerName, (v) => v + o.totalPrice, ifAbsent: () => o.totalPrice);
     }
-
     final complaintCounts = <String, num>{};
     final activity = <String, num>{};
     for (final m in support) {
@@ -124,22 +156,6 @@ class FirebaseAnalyticsRepository implements AnalyticsRepository {
       activity.update(e.key, (v) => v + e.value, ifAbsent: () => e.value);
     }
 
-    // ===== Suppliers =====
-    final supplierNameById = {for (final s in suppliers) s.id: s.name};
-    final supplierIdByProductName = {
-      for (final p in products)
-        if (p.supplierId != null) p.name: p.supplierId!,
-    };
-    final supplierUnitsSold = <String, num>{};
-    for (final o in orders) {
-      for (final item in o.items) {
-        final supplierId = supplierIdByProductName[item.productName];
-        if (supplierId == null) continue;
-        final name = supplierNameById[supplierId] ?? supplierId;
-        supplierUnitsSold.update(name, (v) => v + item.quantity, ifAbsent: () => item.quantity);
-      }
-    }
-
     // ===== Fitness =====
     final programCounts = <String, num>{};
     for (final s in submissions) {
@@ -153,62 +169,45 @@ class FirebaseAnalyticsRepository implements AnalyticsRepository {
       loyaltyTotals.update(t.userPhone, (v) => v + (t.points as int), ifAbsent: () => t.points as int);
       loyaltyNames[t.userPhone] = t.userName;
     }
-    final loyaltyEarners = _rank(
-      loyaltyTotals.map((phone, points) => MapEntry(loyaltyNames[phone] ?? phone, points)),
-    );
 
-    // ===== صور المنتجات =====
-    final totalProductImages = products.fold<int>(0, (s, p) => s + (p.images as List).length);
-
-    final mostOrderedProduct = productOrderCounts.isEmpty
-        ? null
-        : RankedEntry(
-      name: productOrderCounts.entries.reduce((a, b) => a.value > b.value ? a : b).key,
-      value: productOrderCounts.entries.reduce((a, b) => a.value > b.value ? a : b).value,
-    );
-
+    final topProducts = _rank(productUnits);
     return AnalyticsData(
-      daily: daily,
-      topCategories: const [], // يحتاج tracking منفصل
-      topProducts: _rank(productOrderCounts),
-      topLoyaltyEarners: loyaltyEarners,
+      daily: _buildDaily(allOrders, signups),
+      topCategories: _rank(categoryUnits),
+      topProducts: topProducts,
+      topLoyaltyEarners: _rank(loyaltyTotals.map((phone, points) => MapEntry(loyaltyNames[phone] ?? phone, points))),
       totalUsers: totalUsers,
-      netProfit: totalRevenue * avgMargin,
-      averageOrderValue: averageOrderValue,
+      netProfit: netProfit,
+      uncostedRevenue: uncostedRevenue,
+      averageOrderValue: orders.isEmpty ? 0.0 : totalRevenue / orders.length,
       topOrderingCustomers: _rank(orderCounts),
       topSpendingCustomers: _rank(orderSpend),
       topComplainingCustomers: _rank(complaintCounts),
       mostActiveCustomers: _rank(activity),
-      topSellingSuppliers: _rank(supplierUnitsSold),
+      topSellingSuppliers: _rank(supplierUnits),
       topPrograms: _rank(programCounts),
-      totalProductImages: totalProductImages,
-      mostOrderedProduct: mostOrderedProduct,
+      productCount: results[8] as int,
+      outOfStockCount: results[9] as int,
+      draftCount: results[10] as int,
+      mostOrderedProduct: topProducts.firstOrNull,
     );
   }
 
-  /// يحسب الـ daily من الـ orders الحقيقية — آخر 30 يوم
-  List<DailyPoint> _buildDaily(List<Order> orders) {
+  /// The last 30 days. Revenue leaves cancelled orders out.
+  List<DailyPoint> _buildDaily(List<Order> orders, List<DateTime> signups) {
     final now = DateTime.now();
-    final days = List.generate(30, (i) => now.subtract(Duration(days: 29 - i)));
-
-    return days.map((day) {
-      final dayOrders = orders.where((o) {
-        final d = o.orderDate;
-        return d.year == day.year && d.month == day.month && d.day == day.day;
-      }).toList();
-
-      final completed = dayOrders.where((o) => o.status == OrderStatus.delivered).length;
-      final cancelled = dayOrders.where((o) => o.status == OrderStatus.cancelled).length;
-      final revenue = dayOrders.fold<double>(0, (s, o) => s + o.totalPrice);
-
+    bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+    return List.generate(30, (i) {
+      final day = now.subtract(Duration(days: 29 - i));
+      final dayOrders = orders.where((o) => same(o.orderDate, day)).toList();
       return DailyPoint(
         date: day,
         orders: dayOrders.length,
-        completed: completed,
-        cancelled: cancelled,
-        revenue: revenue,
-        newUsers: 0, // يحتاج Firebase Auth tracking
+        completed: dayOrders.where((o) => o.status == OrderStatus.delivered).length,
+        cancelled: dayOrders.where((o) => o.status == OrderStatus.cancelled).length,
+        revenue: dayOrders.where((o) => o.status != OrderStatus.cancelled).fold<double>(0, (s, o) => s + o.totalPrice),
+        newUsers: signups.where((d) => same(d, day)).length,
       );
-    }).toList();
+    });
   }
 }

@@ -80,14 +80,32 @@ class FirebaseAdminFitnessRepository implements FitnessRepository {
     await batch.commit();
   }
 
+  @override
+  Future<void> setPayment(FitnessSubmission submission, ProgramPayment payment, {String? reason}) async {
+    AdminCache.clear();
+    final batch = _db.batch()
+      ..update(_db.doc(submission.path), {
+        'paymentStatus': payment.key,
+        'paymentRejectReason': payment == ProgramPayment.rejected ? reason : FieldValue.delete(),
+      });
+    final event = switch (payment) {
+      ProgramPayment.verified => MessageEvent.fitnessPaymentVerified,
+      ProgramPayment.rejected => MessageEvent.fitnessPaymentRejected,
+      _ => null,
+    };
+    if (event != null) await _addMessage(batch, event, submission, reason: reason);
+    await batch.commit();
+  }
+
   Future<void> _addMessage(WriteBatch batch, MessageEvent event, FitnessSubmission s,
-      {String? reply, bool force = false}) async {
+      {String? reply, String? reason, bool force = false}) async {
     AdminCache.clear();
     if (s.userId == null) return;
     await _messages.templates();
     final message = _messages.compose(event, userId: s.userId!, force: force, values: {
       MessageVar.program: s.programTitle,
       MessageVar.reply: ?reply,
+      MessageVar.reason: ?reason,
     });
     if (message != null) batch.set(message.ref, message.data);
   }
@@ -120,6 +138,7 @@ class FirebaseAdminFitnessRepository implements FitnessRepository {
       hours: d['hours'] as String? ?? '',
       price: d['price'] as String? ?? '',
       slogan: d['slogan'] as String? ?? '',
+      priceUsd: (d['priceUsd'] as num?)?.toDouble(),
       fields: (d['fields'] as List<dynamic>? ?? []).map(_fieldFromMap).toList(),
     );
   }
@@ -135,6 +154,7 @@ class FirebaseAdminFitnessRepository implements FitnessRepository {
         'hours': p.hours,
         'price': p.price,
         'slogan': p.slogan,
+        'priceUsd': p.priceUsd,
         'fields': p.fields
             .map((f) => {
                   'id': f.id,
@@ -187,6 +207,10 @@ class FirebaseAdminFitnessRepository implements FitnessRepository {
       answers: answers,
       status: SubmissionStatus.fromKey(d['status'] as String?),
       submittedAt: (d['submittedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      payment: ProgramPayment.fromKey(d['paymentStatus'] as String?),
+      amount: (d['amount'] as num?)?.toDouble(),
+      txid: d['txid'] as String?,
+      paymentRejectReason: d['paymentRejectReason'] as String?,
     );
   }
 }

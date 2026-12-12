@@ -1,4 +1,5 @@
 import '../../../../core/bloc/safe_cubit.dart';
+import '../../../categories/domain/entities/category.dart';
 import '../../data/repository/products_repository.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/product_private.dart';
@@ -18,6 +19,34 @@ class ProductsCubit extends SafeCubit<ProductsState> {
 
   ProductsCubit(this._repository, {this.section = ProductSection.store, this.pricing = ProductPricing.money})
       : super(const ProductsState());
+
+  /// The category tabs: [categories] are this section's, with their counts.
+  Future<void> loadCategories(List<Category> categories) async {
+    emit(state.copyWith(categories: categories));
+    try {
+      final counts = await _repository.countBy('categoryId', [for (final c in categories) c.id]);
+      emit(state.copyWith(counts: {...state.counts, ...counts}));
+    } catch (_) {
+      // Counts are a convenience; the list works without them.
+    }
+  }
+
+  Future<void> selectCategory(String? id) async {
+    emit(state.copyWith(categoryId: () => id, filterId: () => null));
+    final filters = state.category?.filters ?? const [];
+    if (filters.isNotEmpty) {
+      _repository.countBy('filterId', [for (final f in filters) f.id]).then<void>(
+            (c) => emit(state.copyWith(counts: {...state.counts, ...c})),
+            onError: (_) {},
+          );
+    }
+    await loadProducts(_query);
+  }
+
+  Future<void> selectFilter(String? id) async {
+    emit(state.copyWith(filterId: () => id));
+    await loadProducts(_query);
+  }
 
   /// Starts the list over — on open and whenever the search changes.
   Future<void> loadProducts([String query = '']) async {
@@ -53,7 +82,14 @@ class ProductsCubit extends SafeCubit<ProductsState> {
   }
 
   Future<ProductBatch> _fetch(Object? after) =>
-      _repository.getPage(section: section, pricing: pricing, query: _query, after: after);
+      _repository.getPage(
+        section: section,
+        pricing: pricing,
+        query: _query,
+        categoryId: state.categoryId,
+        filterId: state.filterId,
+        after: after,
+      );
 
   Future<ProductPrivate> loadPrivate(String productId) => _repository.getPrivate(productId);
 

@@ -2,6 +2,7 @@ import '../../../../core/bloc/safe_cubit.dart';
 
 import '../../../analytics/data/repository/analytics_repository.dart';
 import '../../../fitness/data/repository/fitness_repository.dart';
+import '../../../fitness/domain/entities/fitness_submission.dart';
 import '../../../orders/data/repository/orders_repository.dart';
 import '../../../orders/domain/entities/order.dart';
 import '../../../products/data/repository/products_repository.dart';
@@ -57,7 +58,8 @@ class DashboardCubit extends SafeCubit<DashboardState> {
         unreviewedSuggestions: suggestions.where((s) => s.status == SuggestionStatus.underReview).length,
         openSupportMessages: support.where((m) => m.status == SupportStatus.open).length,
         outOfStockProducts: outOfStock,
-        fitnessSubmissions: submissions.length,
+        // New ones only — cancelled or contacted ones are handled.
+        fitnessSubmissions: submissions.where((s) => s.status == SubmissionStatus.pending).length,
         todayOrders: todayOrders.length,
         todayRevenue: todayOrders.fold(0, (sum, o) => sum + o.totalPrice),
         completedOrdersToday: todayOrders.where((o) => o.status == OrderStatus.delivered).length,

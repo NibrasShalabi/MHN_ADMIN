@@ -47,7 +47,11 @@ enum MessageEvent {
   fitnessContacted('fitness_contacted', 'fitness', 'اللياقة: تم التواصل',
       'طلبك بـ {program}', 'شفنا طلبك، والمختصة رح تتواصل معك على الواتساب قريباً.', [MessageVar.program]),
   fitnessReply('fitness_reply', 'fitness', 'اللياقة: رد المختصة',
-      'رد المختصة — {program}', '{reply}', [MessageVar.program, MessageVar.reply]);
+      'رد المختصة — {program}', '{reply}', [MessageVar.program, MessageVar.reply]),
+  fitnessPaymentVerified('fitness_payment_verified', 'fitness', 'اللياقة: تأكيد الدفع',
+      'تم تأكيد دفعك — {program}', 'استلمنا دفعتك. فيكِ هلأ تتواصلي مع المختصة من صفحة البرنامج.', [MessageVar.program]),
+  fitnessPaymentRejected('fitness_payment_rejected', 'fitness', 'اللياقة: رفض الدفع',
+      'ما تأكد الدفع — {program}', '{reason}\nافتحي صفحة البرنامج وأعيدي إرسال رقم العملية.', [MessageVar.program, MessageVar.reason]);
 
   final String key;
   final String type;
